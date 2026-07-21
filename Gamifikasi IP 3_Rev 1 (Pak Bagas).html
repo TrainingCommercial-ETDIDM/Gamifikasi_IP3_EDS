@@ -1,0 +1,861 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Zona Transisi</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;600;700&family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-dark: #0f172a;
+            --neon-green: #10b981;
+            --neon-pink: #ec4899;
+            --neon-purple: #8b5cf6;
+            --neon-blue: #3b82f6;
+            --glass-bg: rgba(255, 255, 255, 0.05);
+        }
+
+        body {
+            font-family: 'Outfit', sans-serif;
+            background-color: var(--bg-dark);
+            color: white;
+            overflow-x: hidden;
+            touch-action: pan-y;
+        }
+
+        h1, h2, h3, .font-display {
+            font-family: 'Space Grotesk', sans-serif;
+        }
+
+        /* Gen Z / Neo-Brutalism + Cyberpunk Accents */
+        .glass-panel {
+            background: var(--glass-bg);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 16px;
+            box-shadow: 0 4px 30px rgba(0, 0, 0, 0.1);
+        }
+
+        .btn-neon {
+            background: transparent;
+            border: 2px solid var(--neon-blue);
+            color: var(--neon-blue);
+            text-transform: uppercase;
+            font-weight: bold;
+            letter-spacing: 1px;
+            transition: all 0.3s ease;
+            box-shadow: 0 0 10px rgba(59, 130, 246, 0.3);
+        }
+
+        .btn-neon:hover, .btn-neon.active {
+            background: var(--neon-blue);
+            color: #0f172a;
+            box-shadow: 0 0 20px rgba(59, 130, 246, 0.8);
+        }
+
+        .btn-neon-green { border-color: var(--neon-green); color: var(--neon-green); box-shadow: 0 0 10px rgba(16, 185, 129, 0.3);}
+        .btn-neon-green:hover, .btn-neon-green.active { background: var(--neon-green); color: #0f172a; box-shadow: 0 0 20px rgba(16, 185, 129, 0.8);}
+
+        .btn-neon-purple { border-color: var(--neon-purple); color: var(--neon-purple); box-shadow: 0 0 10px rgba(139, 92, 246, 0.3);}
+        .btn-neon-purple:hover, .btn-neon-purple.active { background: var(--neon-purple); color: white; box-shadow: 0 0 20px rgba(139, 92, 246, 0.8);}
+
+        .drop-zone {
+            border: 2px dashed rgba(255, 255, 255, 0.3);
+            transition: all 0.3s ease;
+        }
+        .drop-zone.active-hover {
+            border-style: solid;
+            transform: scale(1.02);
+        }
+        #zone-waste.active-hover { border-color: var(--neon-pink); background: rgba(236, 72, 153, 0.1); box-shadow: 0 0 20px rgba(236, 72, 153, 0.4); }
+        #zone-neutral.active-hover { border-color: var(--neon-purple); background: rgba(139, 92, 246, 0.1); box-shadow: 0 0 20px rgba(139, 92, 246, 0.4); }
+
+        .draggable-card {
+            touch-action: none;
+            cursor: grab;
+            user-select: none;
+            transition: transform 0.1s, box-shadow 0.2s;
+            z-index: 10;
+        }
+        .draggable-card:active { cursor: grabbing; }
+        .dragging {
+            z-index: 100;
+            opacity: 0.9;
+            transform: scale(1.05);
+            box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            75% { transform: translateX(5px); }
+        }
+        .animate-shake { animation: shake 0.3s ease-in-out; border-color: red !important; }
+
+        @keyframes pop {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+            100% { transform: scale(1); }
+        }
+        .animate-pop { animation: pop 0.3s ease-in-out; }
+        
+        @keyframes pulse-red {
+            0%, 100% { background-color: #334155; }
+            50% { background-color: #ef4444; }
+        }
+        .bar-danger { animation: pulse-red 1s infinite; }
+
+        .progress-bar-bg { background: rgba(255, 255, 255, 0.1); }
+        .progress-bar-fill {
+            background: linear-gradient(90deg, var(--neon-blue), var(--neon-green));
+            transition: width 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .comfort-bar-fill {
+            background: linear-gradient(90deg, #f59e0b, #10b981);
+            transition: width 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .badge {
+            filter: grayscale(100%);
+            opacity: 0.5;
+            transition: all 0.5s ease;
+        }
+        .badge.unlocked {
+            filter: grayscale(0%);
+            opacity: 1;
+            transform: scale(1.1);
+            box-shadow: 0 0 15px rgba(255,215,0,0.5);
+            border-radius: 50%;
+        }
+
+        .screen { display: none; min-height: 100vh; padding: 1.5rem; }
+        .screen.active { display: flex; flex-direction: column; }
+
+        #bg-canvas {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none;
+        }
+    </style>
+</head>
+<body>
+
+    <canvas id="bg-canvas"></canvas>
+
+    <!-- SCREEN 1: GATEWAY -->
+    <div id="screen-gateway" class="screen active justify-center items-center relative">
+        <div class="glass-panel p-8 max-w-md w-full text-center relative overflow-hidden">
+            <div class="absolute -top-10 -right-10 w-32 h-32 bg-purple-600 rounded-full mix-blend-multiply filter blur-2xl opacity-50"></div>
+            <div class="absolute -bottom-10 -left-10 w-32 h-32 bg-blue-600 rounded-full mix-blend-multiply filter blur-2xl opacity-50"></div>
+            
+            <i class="fas fa-hourglass-half text-5xl text-blue-400 mb-4 drop-shadow-[0_0_15px_rgba(59,130,246,0.5)]"></i>
+            <h1 class="text-4xl font-bold font-display mb-6 text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-purple-500">
+                ZONA TRANSISI
+            </h1>
+
+            <div class="bg-slate-800/50 p-4 rounded-lg mb-6 border border-slate-700">
+                <p class="text-sm text-gray-300 italic mb-2">"Pernahkah kamu merasa sibuk sepanjang hari, tapi pekerjaan tak kunjung usai dan beban makin berat?"</p>
+                <p class="text-xs text-blue-300 font-bold">Mari kita bedah dan selamatkan waktu rutinitasmu!</p>
+            </div>
+
+            <input type="text" id="playerName" placeholder="Masukkan Nama Anda..." class="w-full bg-slate-900 border border-slate-600 text-white px-4 py-3 rounded-lg mb-6 focus:outline-none focus:border-blue-500 transition-colors text-center font-bold">
+            
+            <button onclick="startGameFlow()" class="btn-neon w-full py-3 rounded-lg text-lg flex justify-center items-center gap-2">
+                <i class="fas fa-power-off"></i> MULAI SISTEM
+            </button>
+        </div>
+        <div class="absolute bottom-4 text-xs text-gray-500 font-display tracking-widest">
+            Education & Training Dept. &copy; 2026
+        </div>
+    </div>
+
+    <!-- SCREEN 2: BRIEFING -->
+    <div id="screen-briefing" class="screen justify-center items-center">
+        <div class="glass-panel p-6 max-w-lg w-full">
+            <h2 class="text-2xl font-bold font-display text-blue-400 mb-4 border-b border-gray-700 pb-2">
+                <i class="fas fa-clipboard-check mr-2"></i> MISSION BRIEFING
+            </h2>
+            <p class="text-gray-300 mb-4">Selamat datang, Agen <span id="display-name" class="font-bold text-white"></span>. Tugasmu hari ini adalah memilah tumpukan aktivitas rutinitas harian.</p>
+            
+            <div class="space-y-4 mb-6">
+                <div class="bg-pink-900/20 border border-pink-500/30 p-3 rounded-lg flex items-start gap-3">
+                    <i class="fas fa-trash-alt text-pink-500 text-xl mt-1"></i>
+                    <div>
+                        <h3 class="font-bold text-pink-400">1. KOTAK ELIMINASI</h3>
+                        <p class="text-sm text-gray-300">Buang semua aktivitas <b>Pemborosan Waktu</b> (No Value-Added). Bebaskan beban kerjamu segera!</p>
+                    </div>
+                </div>
+                
+                <div class="bg-purple-900/20 border border-purple-500/30 p-3 rounded-lg flex items-start gap-3">
+                    <i class="fas fa-exchange-alt text-purple-500 text-xl mt-1"></i>
+                    <div>
+                        <h3 class="font-bold text-purple-400">2. NEUTRAL ZONE (Zona Transisi)</h3>
+                        <p class="text-sm text-gray-300">Geser aktivitas potensial ke sini untuk di-upgrade sistemnya. <b>Peringatan:</b> Kenyamananmu akan menurun karena adaptasi itu melelahkan.</p>
+                    </div>
+                </div>
+
+                <div class="bg-slate-800/50 p-3 rounded-lg text-sm text-gray-300 border border-slate-700">
+                    <i class="fas fa-bolt text-yellow-500 mr-2"></i>Untuk bertahan di Neutral Zone, kamu harus menekan tombol <b>ABILITY (Kemampuan)</b> dan <b>REINFORCEMENT (Keuntungan)</b> untuk mengunci metode baru tersebut!
+                </div>
+            </div>
+
+            <button onclick="startGameplay()" class="btn-neon-green w-full py-3 rounded-lg text-lg flex justify-center items-center gap-2">
+                <i class="fas fa-play"></i> MULAI SHIFT
+            </button>
+        </div>
+    </div>
+
+    <!-- SCREEN 3: GAME CORE -->
+    <div id="screen-game" class="screen">
+        <!-- Header / HUD -->
+        <div class="glass-panel p-4 mb-4 flex flex-col gap-3">
+            <div class="flex justify-between items-center">
+                <div class="font-display font-bold text-sm text-gray-300">
+                    <i class="fas fa-user-astronaut text-blue-400 mr-1"></i> <span id="hud-name">Player</span>
+                </div>
+                <div class="flex gap-2">
+                    <button id="btn-mute" onclick="toggleMute()" class="w-8 h-8 rounded-full bg-slate-700 flex items-center justify-center text-sm transition-colors hover:bg-slate-600">
+                        <i class="fas fa-volume-up"></i>
+                    </button>
+                </div>
+            </div>
+            
+            <!-- Progress & Comfort Bars -->
+            <div class="flex flex-col gap-2">
+                <div class="flex items-center gap-2 text-xs font-bold">
+                    <i class="fas fa-check-circle text-blue-400 w-4"></i>
+                    <div class="w-full h-3 progress-bar-bg rounded-full overflow-hidden">
+                        <div id="bar-progress" class="h-full progress-bar-fill w-0"></div>
+                    </div>
+                    <span id="text-progress" class="w-8 text-right">0%</span>
+                </div>
+                
+                <div class="flex items-center gap-2 text-xs font-bold">
+                    <i class="fas fa-battery-half text-yellow-500 w-4"></i>
+                    <div id="bar-comfort-container" class="w-full h-3 progress-bar-bg rounded-full overflow-hidden transition-colors">
+                        <div id="bar-comfort" class="h-full comfort-bar-fill w-full"></div>
+                    </div>
+                    <span class="w-8 text-right text-gray-400">Energi</span>
+                </div>
+            </div>
+
+            <!-- Badges -->
+            <div class="flex justify-center gap-4 mt-1 border-t border-gray-700 pt-2">
+                <div id="badge-1" class="badge text-2xl" title="Rookie (3 Selesai)">🥉</div>
+                <div id="badge-2" class="badge text-2xl" title="Pro (6 Selesai)">🥈</div>
+                <div id="badge-3" class="badge text-2xl" title="Master (10 Selesai)">🏆</div>
+            </div>
+        </div>
+
+        <!-- Play Area -->
+        <div class="flex-1 flex flex-col relative gap-4">
+            
+            <!-- Hint Overlay -->
+            <div id="hint-text" class="text-center text-sm text-blue-300 animate-pulse font-display italic mt-2">
+                Tahan & Geser kartu di bawah ke zona yang tepat!
+            </div>
+
+            <!-- Card Stack Area -->
+            <div id="card-container" class="relative h-40 w-full max-w-sm mx-auto flex justify-center items-center perspective-1000">
+                <!-- Cards will be injected here via JS -->
+            </div>
+
+            <!-- Drop Zones -->
+            <div class="grid grid-cols-2 gap-4 mt-auto mb-4 w-full max-w-md mx-auto">
+                <div id="zone-waste" class="drop-zone rounded-xl p-4 flex flex-col items-center justify-center text-center min-h-[120px] bg-slate-800/50">
+                    <i class="fas fa-trash-alt text-3xl text-pink-500 mb-2"></i>
+                    <span class="font-bold text-sm text-gray-300 font-display">ELIMINASI</span>
+                    <span class="text-xs text-gray-500">(Pemborosan)</span>
+                </div>
+                <div id="zone-neutral" class="drop-zone rounded-xl p-4 flex flex-col items-center justify-center text-center min-h-[120px] bg-slate-800/50">
+                    <i class="fas fa-exchange-alt text-3xl text-purple-500 mb-2"></i>
+                    <span class="font-bold text-sm text-gray-300 font-display">NEUTRAL ZONE</span>
+                    <span class="text-xs text-gray-500">(Upgrade Sistem)</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL NEUTRAL ZONE ACTION -->
+    <div id="modal-neutral" class="fixed inset-0 bg-black/80 z-50 flex flex-col justify-center items-center p-4 hidden backdrop-blur-sm">
+        <div class="glass-panel p-6 max-w-sm w-full text-center border-purple-500/50">
+            <i class="fas fa-exclamation-triangle text-4xl text-yellow-500 mb-3 animate-pulse"></i>
+            <h2 class="text-xl font-bold text-white mb-2 font-display">Fase Transisi Dimulai!</h2>
+            <p class="text-sm text-gray-300 mb-4">Energi kenyamananmu menurun tajam karena proses adaptasi. Segera lakukan tindakan agar metode ini menetap!</p>
+            
+            <div class="w-full bg-slate-700 h-4 rounded-full mb-6 overflow-hidden border border-slate-600">
+                <div class="bg-red-500 h-full w-1/4 animate-pulse"></div>
+            </div>
+
+            <div class="space-y-3">
+                <button id="btn-ability" onclick="applyAbility()" class="btn-neon w-full py-3 rounded-lg font-bold flex items-center justify-center gap-2">
+                    <i class="fas fa-book-reader"></i> 1. Bangun ABILITY (Latihan)
+                </button>
+                <button id="btn-reinforce" onclick="applyReinforcement()" class="btn-neon-green w-full py-3 rounded-lg font-bold flex items-center justify-center gap-2 opacity-50 cursor-not-allowed pointer-events-none transition-all">
+                    <i class="fas fa-chart-line"></i> 2. Beri REINFORCEMENT (Efisiensi)
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- SCREEN 4: DEBRIEF / RESULT -->
+    <div id="screen-result" class="screen justify-center items-center">
+        <div class="glass-panel p-6 max-w-lg w-full text-center">
+            <div id="result-icon" class="text-6xl mb-4">🎉</div>
+            <h2 id="result-title" class="text-3xl font-bold font-display mb-2 text-transparent bg-clip-text bg-gradient-to-r from-green-400 to-blue-500">
+                SHIFT COMPLETED!
+            </h2>
+            <p class="text-gray-300 mb-6">Kerja bagus, <span id="result-name" class="font-bold text-white"></span>!</p>
+
+            <div class="grid grid-cols-2 gap-4 mb-6">
+                <div class="bg-slate-800/50 p-4 rounded-lg border border-slate-700">
+                    <p class="text-xs text-gray-400 uppercase tracking-wider mb-1">Total Skor</p>
+                    <p id="final-score" class="text-3xl font-bold text-white">0/10</p>
+                </div>
+                <div class="bg-green-900/20 p-4 rounded-lg border border-green-500/30">
+                    <p class="text-xs text-green-400 uppercase tracking-wider mb-1">Status Efisiensi</p>
+                    <p id="final-predicate" class="text-xl font-bold text-green-400">...</p>
+                </div>
+            </div>
+
+            <div class="text-left bg-slate-900/80 p-4 rounded-lg border border-slate-700 mb-6 max-h-60 overflow-y-auto custom-scrollbar">
+                <h3 class="font-bold text-sm text-gray-300 mb-3 border-b border-gray-700 pb-2">Feedback & Review:</h3>
+                <ul id="feedback-list" class="space-y-3 text-sm">
+                    <!-- Feedback populated here -->
+                </ul>
+            </div>
+
+            <button onclick="location.reload()" class="btn-neon w-full py-3 rounded-lg text-lg flex justify-center items-center gap-2">
+                <i class="fas fa-redo"></i> ULANGI SIMULASI
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // --- AUDIO SYNTHESIZER (Web Audio API) ---
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        let isMuted = false;
+        let bgmOsc = null;
+        let bgmGain = null;
+
+        const sfx = {
+            play(type) {
+                if (isMuted || audioCtx.state === 'suspended') return;
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                const now = audioCtx.currentTime;
+
+                if (type === 'correct') {
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(523.25, now); // C5
+                    osc.frequency.setValueAtTime(659.25, now + 0.1); // E5
+                    osc.frequency.setValueAtTime(783.99, now + 0.2); // G5
+                    gain.gain.setValueAtTime(0, now);
+                    gain.gain.linearRampToValueAtTime(0.3, now + 0.05);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.4);
+                    osc.start(now); osc.stop(now + 0.4);
+                } 
+                else if (type === 'wrong') {
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(150, now);
+                    osc.frequency.exponentialRampToValueAtTime(100, now + 0.3);
+                    gain.gain.setValueAtTime(0, now);
+                    gain.gain.linearRampToValueAtTime(0.3, now + 0.05);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.3);
+                    osc.start(now); osc.stop(now + 0.3);
+                }
+                else if (type === 'drop') {
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(300, now);
+                    osc.frequency.exponentialRampToValueAtTime(100, now + 0.1);
+                    gain.gain.setValueAtTime(0.2, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.1);
+                    osc.start(now); osc.stop(now + 0.1);
+                }
+                else if (type === 'powerup') {
+                    osc.type = 'square';
+                    osc.frequency.setValueAtTime(200, now);
+                    osc.frequency.exponentialRampToValueAtTime(800, now + 0.3);
+                    gain.gain.setValueAtTime(0, now);
+                    gain.gain.linearRampToValueAtTime(0.1, now + 0.1);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.4);
+                    osc.start(now); osc.stop(now + 0.4);
+                }
+                else if (type === 'badge') {
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(440, now);
+                    osc.frequency.setValueAtTime(554.37, now + 0.1);
+                    osc.frequency.setValueAtTime(659.25, now + 0.2);
+                    osc.frequency.setValueAtTime(880, now + 0.3);
+                    gain.gain.setValueAtTime(0, now);
+                    gain.gain.linearRampToValueAtTime(0.3, now + 0.1);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.6);
+                    osc.start(now); osc.stop(now + 0.6);
+                }
+            },
+            startBGM() {
+                if (bgmOsc) return;
+                bgmOsc = audioCtx.createOscillator();
+                bgmGain = audioCtx.createGain();
+                bgmOsc.type = 'triangle';
+                bgmOsc.connect(bgmGain);
+                bgmGain.connect(audioCtx.destination);
+                
+                bgmOsc.frequency.value = 110; // A2
+                
+                const lfo = audioCtx.createOscillator();
+                lfo.frequency.value = 0.5; // 0.5Hz pulse
+                const lfoGain = audioCtx.createGain();
+                lfoGain.gain.value = 0.05;
+                lfo.connect(lfoGain);
+                lfoGain.connect(bgmGain.gain);
+                
+                bgmGain.gain.value = isMuted ? 0 : 0.05;
+                
+                bgmOsc.start();
+                lfo.start();
+            },
+            toggleMute() {
+                isMuted = !isMuted;
+                if(bgmGain) {
+                    bgmGain.gain.setTargetAtTime(isMuted ? 0 : 0.05, audioCtx.currentTime, 0.1);
+                }
+                const btn = document.getElementById('btn-mute');
+                btn.innerHTML = isMuted ? '<i class="fas fa-volume-mute text-red-400"></i>' : '<i class="fas fa-volume-up"></i>';
+            }
+        };
+
+        function toggleMute() { sfx.toggleMute(); }
+
+        // --- GAME DATA (REVISI LOGIKA) ---
+        const gameData = [
+            // WASTE (Kotak 1 - Eliminasi: Aktivitas yang murni membuang waktu dan bisa langsung dihentikan tanpa efek negatif)
+            { id: 1, type: 'waste', text: "Mencetak dokumen atau email digital hanya untuk dibaca lalu dibuang.", hours: 2, hint: "Murni pemborosan kertas dan waktu." },
+            { id: 2, type: 'waste', text: "Menghadiri rapat divisi lain yang tidak ada hubungannya dengan pekerjaan Anda.", hours: 4, hint: "Tidak memberikan nilai tambah pada tugas Anda." },
+            { id: 3, type: 'waste', text: "Membuat laporan harian manual yang tidak pernah dibaca atau dievaluasi oleh manajemen.", hours: 5, hint: "Pekerjaan sia-sia tanpa tujuan jelas." },
+            { id: 4, type: 'waste', text: "Mencari dokumen di banyak folder yang tidak terstruktur.", hours: 3, hint: "Waktu terbuang sia-sia karena disorganisasi file." },
+            { id: 5, type: 'waste', text: "Terlalu sering mengecek dan membalas chat non-pekerjaan di tengah waktu fokus kerja.", hours: 6, hint: "Distraksi yang merusak produktivitas." },
+            
+            // NEUTRAL ZONE / UPGRADE (Kotak 2 - Transisi: Pekerjaan penting tapi metodenya kuno, butuh usaha/waktu di awal untuk di-upgrade)
+            { id: 6, type: 'neutral', text: "Mengubah proses tanda tangan basah yang lama menjadi sistem persetujuan digital (e-Approval).", hours: 15, hint: "Butuh adaptasi sistem, tapi mempercepat birokrasi." },
+            { id: 7, type: 'neutral', text: "Memigrasikan data dari buku catatan manual ke dalam sistem database.", hours: 20, hint: "Melelahkan di awal untuk memindahkan data." },
+            { id: 8, type: 'neutral', text: "Mempelajari software baru untuk menggantikan rekap laporan manual di Excel.", hours: 12, hint: "Butuh waktu belajar (training) untuk efisiensi jangka panjang." },
+            { id: 9, type: 'neutral', text: "Membuat dan menyetel template 'Auto-Reply' untuk email pertanyaan repetitif.", hours: 5, hint: "Investasi waktu untuk setup otomasi." },
+            { id: 10, type: 'neutral', text: "Menerapkan notifikasi dan reminder otomatis untuk deadline.", hours: 10, hint: "Investasi waktu untuk mensetup sistem pengingat." }
+        ];
+
+        // Shuffle array
+        const shuffledTasks = gameData.sort(() => Math.random() - 0.5);
+        let currentTaskIndex = 0;
+        
+        // Game State
+        const state = {
+            name: "",
+            score: 0,
+            totalHoursSaved: 0,
+            comfort: 100,
+            feedback: [] // {text, isCorrect, detail}
+        };
+
+        // --- DOM ELEMENTS ---
+        const screens = {
+            gateway: document.getElementById('screen-gateway'),
+            briefing: document.getElementById('screen-briefing'),
+            game: document.getElementById('screen-game'),
+            result: document.getElementById('screen-result')
+        };
+        const cardContainer = document.getElementById('card-container');
+        const progressBar = document.getElementById('bar-progress');
+        const progressText = document.getElementById('text-progress');
+        const comfortBar = document.getElementById('bar-comfort');
+        const comfortContainer = document.getElementById('bar-comfort-container');
+        const modalNeutral = document.getElementById('modal-neutral');
+
+        // --- NAVIGATION ---
+        function switchScreen(screenId) {
+            Object.values(screens).forEach(s => s.classList.remove('active'));
+            screens[screenId].classList.add('active');
+        }
+
+        function startGameFlow() {
+            const nameInput = document.getElementById('playerName').value.trim();
+            if (!nameInput) {
+                document.getElementById('playerName').classList.add('animate-shake');
+                setTimeout(() => document.getElementById('playerName').classList.remove('animate-shake'), 300);
+                return;
+            }
+            state.name = nameInput;
+            document.getElementById('display-name').innerText = state.name;
+            document.getElementById('hud-name').innerText = state.name;
+            
+            if(audioCtx.state === 'suspended') audioCtx.resume();
+            sfx.play('drop');
+            switchScreen('briefing');
+        }
+
+        function startGameplay() {
+            sfx.play('powerup');
+            sfx.startBGM();
+            switchScreen('game');
+            renderNextCard();
+        }
+
+        // --- CORE GAMEPLAY ---
+        let currentCardElem = null;
+
+        function renderNextCard() {
+            if (currentTaskIndex >= shuffledTasks.length) {
+                endGame();
+                return;
+            }
+
+            const task = shuffledTasks[currentTaskIndex];
+            
+            const card = document.createElement('div');
+            card.className = 'draggable-card absolute top-0 left-0 w-full bg-slate-800 border border-slate-600 rounded-xl p-5 shadow-lg flex items-center justify-center text-center';
+            const rot = 0;
+            card.style.transform = `rotate(${rot}deg)`;
+            card.style.minHeight = '140px';
+            card.dataset.id = task.id;
+            
+            card.innerHTML = `
+                <div>
+                    <i class="fas fa-tasks text-gray-500 mb-2 text-2xl"></i>
+                    <p class="font-bold text-gray-200 text-sm md:text-base">${task.text}</p>
+                </div>
+            `;
+
+            cardContainer.innerHTML = '';
+            cardContainer.appendChild(card);
+            currentCardElem = card;
+
+            setupDraggable(card, task);
+        }
+
+        // --- CUSTOM DRAG & DROP LOGIC ---
+        function setupDraggable(element, taskData) {
+            let isDragging = false;
+            let startX, startY;
+            let currentX = 0, currentY = 0;
+            const zoneWaste = document.getElementById('zone-waste');
+            const zoneNeutral = document.getElementById('zone-neutral');
+
+            function onPointerDown(e) {
+                isDragging = true;
+                element.classList.add('dragging');
+                element.style.transition = 'none';
+                
+                startX = e.clientX || (e.touches && e.touches[0].clientX);
+                startY = e.clientY || (e.touches && e.touches[0].clientY);
+                
+                element.style.transform = `translate(${currentX}px, ${currentY}px) rotate(0deg)`;
+                
+                if(e.type === 'touchstart') e.preventDefault();
+            }
+
+            function onPointerMove(e) {
+                if (!isDragging) return;
+                
+                const clientX = e.clientX || (e.touches && e.touches[0].clientX);
+                const clientY = e.clientY || (e.touches && e.touches[0].clientY);
+                
+                currentX = clientX - startX;
+                currentY = clientY - startY;
+                
+                element.style.transform = `translate(${currentX}px, ${currentY}px) scale(1.05)`;
+
+                const rect = element.getBoundingClientRect();
+                const midX = rect.left + rect.width / 2;
+                const midY = rect.top + rect.height / 2;
+
+                zoneWaste.classList.remove('active-hover');
+                zoneNeutral.classList.remove('active-hover');
+
+                if (isInside(midX, midY, zoneWaste)) zoneWaste.classList.add('active-hover');
+                else if (isInside(midX, midY, zoneNeutral)) zoneNeutral.classList.add('active-hover');
+            }
+
+            function onPointerUp(e) {
+                if (!isDragging) return;
+                isDragging = false;
+                element.classList.remove('dragging');
+                element.style.transition = 'transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1)';
+
+                const rect = element.getBoundingClientRect();
+                const midX = rect.left + rect.width / 2;
+                const midY = rect.top + rect.height / 2;
+
+                zoneWaste.classList.remove('active-hover');
+                zoneNeutral.classList.remove('active-hover');
+
+                let droppedZone = null;
+                if (isInside(midX, midY, zoneWaste)) droppedZone = 'waste';
+                else if (isInside(midX, midY, zoneNeutral)) droppedZone = 'neutral';
+
+                if (droppedZone) {
+                    handleDrop(taskData, droppedZone);
+                } else {
+                    currentX = 0; currentY = 0;
+                    element.style.transform = `translate(0px, 0px) rotate(0deg)`;
+                    sfx.play('drop');
+                }
+            }
+
+            element.addEventListener('mousedown', onPointerDown);
+            window.addEventListener('mousemove', onPointerMove);
+            window.addEventListener('mouseup', onPointerUp);
+
+            element.addEventListener('touchstart', onPointerDown, {passive: false});
+            window.addEventListener('touchmove', onPointerMove, {passive: false});
+            window.addEventListener('touchend', onPointerUp);
+        }
+
+        function isInside(x, y, targetElement) {
+            const rect = targetElement.getBoundingClientRect();
+            return (x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom);
+        }
+
+        // --- GAME LOGIC & SCORING ---
+        let pendingNeutralTask = null;
+
+        function handleDrop(taskData, droppedZone) {
+            const isCorrect = taskData.type === droppedZone;
+            
+            currentCardElem.style.display = 'none';
+
+            if (droppedZone === 'waste') {
+                if (isCorrect) {
+                    sfx.play('correct');
+                    processWin(taskData);
+                    document.getElementById('zone-waste').classList.add('animate-pop');
+                    setTimeout(() => document.getElementById('zone-waste').classList.remove('animate-pop'), 300);
+                } else {
+                    sfx.play('wrong');
+                    processLoss(taskData, "Salah zona. Ini adalah sistem kerja penting yang harus di-upgrade (Neutral Zone), bukan dibuang.");
+                    document.getElementById('zone-waste').classList.add('animate-shake');
+                }
+                nextTurn();
+            } else if (droppedZone === 'neutral') {
+                if (isCorrect) {
+                    sfx.play('drop');
+                    pendingNeutralTask = taskData;
+                    triggerNeutralZoneModal();
+                } else {
+                    sfx.play('wrong');
+                    processLoss(taskData, "Salah zona. Ini adalah pemborosan murni (Waste) yang harus dieliminasi tanpa ragu.");
+                    document.getElementById('zone-neutral').classList.add('animate-shake');
+                    nextTurn();
+                }
+            }
+        }
+
+        function triggerNeutralZoneModal() {
+            modalNeutral.classList.remove('hidden');
+            
+            state.comfort = 30;
+            updateHUD();
+            comfortContainer.classList.add('bar-danger');
+            
+            const btnA = document.getElementById('btn-ability');
+            const btnR = document.getElementById('btn-reinforce');
+            btnA.classList.remove('active', 'pointer-events-none');
+            btnA.classList.add('btn-neon');
+            btnA.innerHTML = '<i class="fas fa-book-reader"></i> 1. Bangun ABILITY (Latihan)';
+            
+            btnR.classList.add('opacity-50', 'pointer-events-none');
+            btnR.classList.remove('active');
+            btnR.innerHTML = '<i class="fas fa-chart-line"></i> 2. Beri REINFORCEMENT (Efisiensi)';
+        }
+
+        function applyAbility() {
+            sfx.play('powerup');
+            const btnA = document.getElementById('btn-ability');
+            const btnR = document.getElementById('btn-reinforce');
+            
+            btnA.classList.remove('btn-neon');
+            btnA.classList.add('active', 'pointer-events-none');
+            btnA.innerHTML = '<i class="fas fa-check"></i> Kemampuan Terbangun!';
+            
+            state.comfort = 60;
+            updateHUD();
+
+            btnR.classList.remove('opacity-50', 'pointer-events-none');
+        }
+
+        function applyReinforcement() {
+            sfx.play('correct');
+            const btnR = document.getElementById('btn-reinforce');
+            
+            btnR.classList.add('active', 'pointer-events-none');
+            btnR.innerHTML = '<i class="fas fa-check-double"></i> Efisiensi Terkunci!';
+            
+            state.comfort = 100;
+            comfortContainer.classList.remove('bar-danger');
+            updateHUD();
+
+            setTimeout(() => {
+                modalNeutral.classList.add('hidden');
+                processWin(pendingNeutralTask);
+                nextTurn();
+            }, 800);
+        }
+
+        function processWin(taskData) {
+            state.score += 1;
+            state.totalHoursSaved += taskData.hours;
+            state.feedback.push({
+                text: taskData.text,
+                isCorrect: true,
+                detail: `Benar! ${taskData.hint}`
+            });
+            checkBadges();
+        }
+
+        function processLoss(taskData, reason) {
+            state.comfort = Math.max(0, state.comfort - 20);
+            updateHUD();
+            
+            state.feedback.push({
+                text: taskData.text,
+                isCorrect: false,
+                detail: `Gagal: ${reason}`
+            });
+        }
+
+        function updateHUD() {
+            const pct = (currentTaskIndex / 10) * 100;
+            progressBar.style.width = `${pct}%`;
+            progressText.innerText = `${Math.round(pct)}%`;
+            
+            comfortBar.style.width = `${state.comfort}%`;
+            if(state.comfort < 40) {
+                comfortBar.style.background = '#ef4444'; 
+            } else if (state.comfort < 70) {
+                comfortBar.style.background = '#f59e0b'; 
+            } else {
+                comfortBar.style.background = 'linear-gradient(90deg, #f59e0b, #10b981)'; 
+            }
+        }
+
+        function checkBadges() {
+            const completed = state.score;
+            let earned = false;
+            if (completed === 3 && !document.getElementById('badge-1').classList.contains('unlocked')) {
+                document.getElementById('badge-1').classList.add('unlocked'); earned = true;
+            }
+            if (completed === 6 && !document.getElementById('badge-2').classList.contains('unlocked')) {
+                document.getElementById('badge-2').classList.add('unlocked'); earned = true;
+            }
+            if (completed === 10 && !document.getElementById('badge-3').classList.contains('unlocked')) {
+                document.getElementById('badge-3').classList.add('unlocked'); earned = true;
+            }
+            
+            if(earned) sfx.play('badge');
+        }
+
+        function nextTurn() {
+            currentTaskIndex++;
+            updateHUD();
+            setTimeout(renderNextCard, 500);
+        }
+
+        // --- END GAME & DEBRIEF ---
+        function endGame() {
+            if (bgmGain) {
+                bgmGain.gain.setTargetAtTime(0, audioCtx.currentTime, 1);
+            }
+            sfx.play('badge');
+            
+            document.getElementById('result-name').innerText = state.name;
+            document.getElementById('final-score').innerText = `${state.score}/10`;
+            
+            const titleElem = document.getElementById('result-title');
+            const iconElem = document.getElementById('result-icon');
+            const predicateElem = document.getElementById('final-predicate');
+            
+            if (state.score >= 8) {
+                titleElem.innerText = "EXCELLENT SHIFT!";
+                titleElem.className = "text-3xl font-bold font-display mb-2 text-transparent bg-clip-text bg-gradient-to-r from-green-400 to-blue-500";
+                iconElem.innerText = "🚀";
+                predicateElem.innerText = "Sangat Efisien";
+                predicateElem.className = "text-xl font-bold text-green-400";
+            } else if (state.score >= 5) {
+                titleElem.innerText = "GOOD SHIFT";
+                titleElem.className = "text-3xl font-bold font-display mb-2 text-transparent bg-clip-text bg-gradient-to-r from-yellow-400 to-green-500";
+                iconElem.innerText = "👍";
+                predicateElem.innerText = "Cukup Efisien";
+                predicateElem.className = "text-xl font-bold text-yellow-400";
+            } else {
+                titleElem.innerText = "NEEDS IMPROVEMENT";
+                titleElem.className = "text-3xl font-bold font-display mb-2 text-transparent bg-clip-text bg-gradient-to-r from-pink-500 to-orange-500";
+                iconElem.innerText = "⚠️";
+                predicateElem.innerText = "Perlu Ditingkatkan";
+                predicateElem.className = "text-xl font-bold text-pink-400";
+            }
+
+            const listElem = document.getElementById('feedback-list');
+            listElem.innerHTML = '';
+            
+            state.feedback.forEach((fb, i) => {
+                const li = document.createElement('li');
+                li.className = `p-3 rounded border ${fb.isCorrect ? 'bg-green-900/20 border-green-500/30' : 'bg-red-900/20 border-red-500/30'}`;
+                li.innerHTML = `
+                    <div class="flex items-start gap-2">
+                        <i class="fas ${fb.isCorrect ? 'fa-check text-green-400' : 'fa-times text-red-400'} mt-1"></i>
+                        <div>
+                            <p class="text-xs text-gray-400 mb-1">Aktivitas ${i+1}:</p>
+                            <p class="font-bold text-gray-200 mb-1 leading-tight">${fb.text}</p>
+                            <p class="text-xs ${fb.isCorrect ? 'text-green-300' : 'text-red-300'}">${fb.detail}</p>
+                        </div>
+                    </div>
+                `;
+                listElem.appendChild(li);
+            });
+
+            switchScreen('result');
+        }
+
+        // --- BACKGROUND PARTICLES ---
+        const canvas = document.getElementById('bg-canvas');
+        const ctx = canvas.getContext('2d');
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+        
+        const particles = [];
+        for(let i=0; i<30; i++) {
+            particles.push({
+                x: Math.random() * canvas.width,
+                y: Math.random() * canvas.height,
+                s: Math.random() * 2 + 1,
+                dx: (Math.random() - 0.5) * 0.5,
+                dy: (Math.random() - 0.5) * 0.5,
+                c: Math.random() > 0.5 ? '#10b981' : '#8b5cf6'
+            });
+        }
+
+        function drawParticles() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            particles.forEach(p => {
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.s, 0, Math.PI * 2);
+                ctx.fillStyle = p.c;
+                ctx.globalAlpha = 0.2;
+                ctx.fill();
+                p.x += p.dx; p.y += p.dy;
+                if(p.x < 0 || p.x > canvas.width) p.dx *= -1;
+                if(p.y < 0 || p.y > canvas.height) p.dy *= -1;
+            });
+            requestAnimationFrame(drawParticles);
+        }
+        drawParticles();
+
+        window.addEventListener('resize', () => {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        });
+
+    </script>
+</body>
+</html>
